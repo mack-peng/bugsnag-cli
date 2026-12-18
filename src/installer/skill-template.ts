@@ -7,9 +7,10 @@ export function buildSkillMd(): string {
 name: bugsnag-cli
 description: >
   CLI for the BugSnag API. Use bugsnag-cli for BugSnag read operations and
-  explicit error triage: listing organizations and projects, fetching errors,
+  explicit writes: listing organizations and projects, fetching errors,
   events, project trends, releases, saved searches, comments, and performance
-  span groups and traces. Mutating commands require --write. Prefer bugsnag-cli
+  span groups and traces; creating error comments and updating error triage
+  state. Mutating commands require --write. Prefer bugsnag-cli
   over raw BugSnag API calls -- it handles auth, Link/offset pagination, 429
   retry, sorted-results fallback, and output formatting.
 metadata:
@@ -23,9 +24,9 @@ Use bugsnag-cli for BugSnag API operations. It handles authentication
 (Authorization: token), Link-header and offset pagination, 429 retry, the
 60000 sorted-results-limit downgrade, and JSON output automatically.
 
-The CLI is read-only by default. The only mutating commands are
-${BT}error-update${BT} and ${BT}error-bulk-update${BT}; both require ${BT}--write${BT}.
-Delete, issue linking, and comment writes are not supported; use the BugSnag
+The CLI is read-only by default. The mutating commands are
+${BT}error-update${BT}, ${BT}error-bulk-update${BT}, and ${BT}comment-create${BT}; all require
+${BT}--write${BT}. Delete and issue linking are not supported; use the BugSnag
 dashboard for those.
 
 ## Prerequisite: Authentication
@@ -116,13 +117,14 @@ bugsnag-cli --json performance-overview --project <p>
 bugsnag-cli --json network-grouping-show --project <p>
 ${FENCE}
 
-Triage writes (require ${BT}--write${BT}):
+Writes (require ${BT}--write${BT}):
 
 ${FENCE}bash
 bugsnag-cli error-update <errorId> --project <p> --write --operation fix
 bugsnag-cli error-update <errorId> --project <p> --write --operation assign --assigned-collaborator-id <id>
 bugsnag-cli error-update <errorId> --project <p> --write --operation snooze --reopen-if occurs_after --seconds 3600
 bugsnag-cli error-bulk-update --project <p> --write --error-ids id1,id2 --operation ignore
+bugsnag-cli comment-create <errorId> --project <p> --message "..." --write
 ${FENCE}
 
 ## Standard Workflows
@@ -173,7 +175,7 @@ ${BT}trace-fields --project <p>${BT}.
 ## Anti-patterns
 
 - Always use ${BT}--json${BT} when consuming output programmatically.
-- Do not attempt delete, issue linking, or comment writes; they are not exposed.
+- Delete and issue linking are not exposed; use the BugSnag dashboard. Comment writes are exposed only through ${BT}comment-create --write${BT}.
 - Mutating commands require ${BT}--write${BT}; without it they fail by design.
 - ${BT}error-latest-event${BT} needs no ${BT}--project${BT}; every other project-scoped command does.
 - List commands stop at ${BT}--limit${BT} (default 100); there is no unbounded ${BT}--all${BT}.
@@ -187,13 +189,22 @@ export function buildPitfallsMd(): string {
 
 ## Default Read-Only + Explicit Writes
 
-- The CLI is read-only by default. Only ${BT}error-update${BT} and ${BT}error-bulk-update${BT}
-  mutate BugSnag state, and both require ${BT}--write${BT}.
+- The CLI is read-only by default. Only ${BT}error-update${BT}, ${BT}error-bulk-update${BT},
+  and ${BT}comment-create${BT} mutate BugSnag state, and all require ${BT}--write${BT}.
 - Without ${BT}--write${BT} the CLI exits 1 with a clear error.
-- Delete, create/link/unlink issue, and comment writes are not supported; use
-  the BugSnag dashboard.
+- Delete and create/link/unlink issue are not supported; use the BugSnag
+  dashboard. Comment writes are supported only as append-only
+  ${BT}comment-create${BT}; there is no comment update or delete.
 - ${BT}discard${BT} is not delete: it stops future events and can be reversed with
   ${BT}undiscard${BT}.
+
+## Comment Writes
+
+- ${BT}comment-create <errorId> --project <p> --message "..." --write${BT} appends a
+  comment to an error group.
+- Comments are append-only; ${BT}comment-create${BT} does not update or delete.
+- A personal auth token inherits the user's project role. A 403 means the user
+  behind the token lacks write access for that project.
 
 ## Auth & Config
 

@@ -1,6 +1,6 @@
 # bugsnag-cli
 
-A CLI for the BugSnag Data Access API — fetch errors, events, project health, releases, comments, and performance data. Read-only by default; error triage writes require an explicit `--write`.
+A CLI for the BugSnag Data Access API — fetch errors, events, project health, releases, comments, and performance data. Read-only by default; triage and comment writes require an explicit `--write`.
 
 Built for AI agents doing root-cause analysis and shell automation.
 
@@ -42,7 +42,7 @@ Calling the BugSnag Data Access API directly means handling a lot of plumbing be
 - **Live API quirks** — 429 `Retry-After` retries, the `60000` sorted-results downgrade, singular `/trend` paths, URL-encoded span group IDs.
 - **Output** — human-readable tables by default, `--json` for scripts and agents, `--raw` for downstream tools.
 
-`bugsnag-cli` handles all of it, keeps every command read-only unless you pass `--write`, and exposes 42 API commands behind one flat `<resource>-<action>` surface.
+`bugsnag-cli` handles all of it, keeps every command read-only unless you pass `--write`, and exposes 43 API commands behind one flat `<resource>-<action>` surface.
 
 ---
 
@@ -104,7 +104,7 @@ BugsnagClient       Link/offset pagination · 429 Retry-After
 TextOutput / JsonOutput
 ```
 
-Every command follows the same pipeline. Command definitions are declarative (`declareCommand`), so flags, validation, pagination, and output stay consistent across the 42 API commands.
+Every command follows the same pipeline. Command definitions are declarative (`declareCommand`), so flags, validation, pagination, and output stay consistent across the 43 API commands.
 
 ---
 
@@ -193,6 +193,7 @@ bugsnag-cli release-group-show <releaseGroupId>
 
 ```bash
 bugsnag-cli comment-list <errorId> --project my-project --limit 20
+bugsnag-cli comment-create <errorId> --project my-project --message "..." --write
 ```
 
 ### Performance
@@ -226,7 +227,7 @@ bugsnag-cli error-bulk-update --project my-project --write --error-ids id1,id2 -
 ```
 
 `--operation` supports `open`, `fix`, `ignore`, `snooze`, `discard`, `undiscard`, `assign`, `override_severity`.
-Delete, issue linking, and comment writes are not supported — use the BugSnag dashboard.
+Delete and issue linking are not supported — use the BugSnag dashboard. Comment writes are supported through `comment-create --write` (append-only; no update or delete).
 
 ### Filters
 
@@ -350,7 +351,7 @@ Live drift recorded there: trends use singular `/trend`; performance endpoints a
 
 ## Explicitly Not Supported
 
-- Delete, create/link/unlink issue, comment writes
+- Delete, create/link/unlink issue, comment update/delete (append-only `comment-create --write` is supported)
 - Project / organization / team / integration management
 - Build API / Upload API (build reporting, symbol upload)
 - On-premise Basic Auth

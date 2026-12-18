@@ -1,6 +1,6 @@
-# bugsnag-cli v0.2 Spec
+# bugsnag-cli v0.3 Spec
 
-默认只读的 BugSnag API CLI，面向 AI agent 与 shell 自动化：拉取错误、事件、项目健康、发布回归、评论与性能数据；错误 triage 写操作必须显式 `--write`。
+默认只读的 BugSnag API CLI，面向 AI agent 与 shell 自动化：拉取错误、事件、项目健康、发布回归、评论与性能数据；错误 triage 与评论写入必须显式 `--write`。
 
 ## 参考基线
 
@@ -11,8 +11,8 @@
 
 ## 硬性约束
 
-1. **默认只读**：写命令必须带全局 `--write`；本期仅 `error-update`、`error-bulk-update` 两个 mutating 命令。
-2. **不做破坏性操作**：无 delete、无 create/link/unlink issue、无 comment 写操作；这些去 Dashboard。
+1. **默认只读**：写命令必须带全局 `--write`；本期 mutating 命令为 `error-update`、`error-bulk-update`、`comment-create`。
+2. **不做破坏性操作**：无 delete、无 create/link/unlink issue；comment 仅支持追加写入（`comment-create`），不支持修改/删除。
 3. **分页受控**：无 `--all`，永远没有无界遍历；Link 分页用 `--limit` 封顶，offset 分页用 `--offset` + `--limit`。
 4. 仅云端 Personal Auth Token 鉴权（on-prem Basic Auth 不实现）。
 
@@ -72,7 +72,7 @@
 - `--json` → JsonOutput；`--raw` → 跳过格式化
 - 错误统一格式：text `Error: <message>`；json `{ isError: true, error }`；exit 1
 
-## v0.2 命令面（42 个 API 命令）
+## v0.3 命令面（43 个 API 命令）
 
 ### 组织与项目
 
@@ -122,6 +122,9 @@
 | 命令 | API |
 |------|-----|
 | `comment-list` | `GET /projects/{project_id}/errors/{error_id}/comments` |
+| `comment-create <errorId>` | `POST /projects/{project_id}/errors/{error_id}/comments`（必须 `--write`） |
+
+`comment-create` 使用 `--message <text>` 追加一条评论；评论不可修改/删除。
 
 ### 性能
 
@@ -162,7 +165,7 @@
 
 ## 明确不做
 
-- delete、create/link/unlink issue、comment 写操作
+- delete、create/link/unlink issue、comment 修改/删除
 - Build API / Upload API（构建上报、符号上传）
 - P2 管理域读命令（collaborators / teams / integrations / event data / feature flags）
 - 高级 `filter_groups`（OR 逻辑）

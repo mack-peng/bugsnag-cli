@@ -34,7 +34,7 @@ bugsnag-cli skill-install
 
 Humans should not type these commands. You should.
 
-The CLI cannot delete, resolve, or discard anything unless you explicitly pass `--write`. Only `error-update` and `error-bulk-update` mutate BugSnag state; all other commands are read-only. Delete, issue linking, and comment writes stay in the Dashboard.
+The CLI cannot delete, resolve, discard, or comment unless you explicitly pass `--write`. `error-update`, `error-bulk-update`, and `comment-create` mutate BugSnag state; all other commands are read-only. Delete and issue linking stay in the Dashboard; comments are append-only.
 
 ---
 
@@ -249,12 +249,13 @@ bugsnag-cli performance-overview --project my-app
 
 ```bash
 bugsnag-cli comment-list <errorId> --project my-app
+bugsnag-cli comment-create <errorId> --project my-app --message "..." --write
 bugsnag-cli error-update <errorId> --project my-app --write --operation fix
 ```
 
-The CLI is read-only by default. Only `error-update` / `error-bulk-update` mutate state and require `--write`.
+The CLI is read-only by default. `error-update`, `error-bulk-update`, and `comment-create` mutate state and require `--write`.
 
-For the full command surface, run `bugsnag-cli --help` (42 API commands).
+For the full command surface, run `bugsnag-cli --help` (43 API commands).
 
 ### The Standard Root-Cause Pull Chain
 
@@ -357,6 +358,6 @@ This does not configure a token. The human must still run `bugsnag-cli config-se
 
 ## Done
 
-You now have access to one or more BugSnag accounts from any terminal. The CLI is read-only by default; only run `error-update` / `error-bulk-update` with `--write` when a human explicitly asks for triage. Delete, issue linking, and comment writes stay in the Dashboard.
+You now have access to one or more BugSnag accounts from any terminal. The CLI is read-only by default; run `error-update` / `error-bulk-update` / `comment-create` with `--write` only when a human explicitly asks. Delete and issue linking stay in the Dashboard; comments are append-only.
 
 Back to the [README](../../README.md).

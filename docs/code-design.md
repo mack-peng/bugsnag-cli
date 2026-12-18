@@ -58,12 +58,13 @@
 - `comment-list` 使用 offset 分页
 - `stability_trend` 204 按空结果处理
 
-### C7 — P0 triage 写命令（2）
+### C7 — P0 写命令（3）
 
-`error-update`、`error-bulk-update`，均 `mutating: true`，必须 `--write`。
+`error-update`、`error-bulk-update`、`comment-create`，均 `mutating: true`，必须 `--write`。
 
 - 操作子集：`open`、`fix`、`ignore`、`snooze`、`discard`、`undiscard`、`assign`、`override_severity`
-- 不做 delete、create/link/unlink issue、comment 写
+- `comment-create` 只追加评论（`--message`），不支持修改/删除
+- 不做 delete、create/link/unlink issue
 - `assign` / `snooze` / `override_severity` 在请求前校验参数组合
 - bulk update 的 `error_ids` 以重复 query key 发送
 
@@ -110,8 +111,8 @@ span groups（list / summaries / show / timeline / distribution / performance ta
 ## Verification
 
 - `npm run typecheck` ✅
-- `npm test` ✅ 86 tests
-- `npm run build` ✅ 42 API commands / 50 total commands
+- `npm test` ✅ 96 tests
+- `npm run build` ✅ 43 API commands / 51 total commands
 - `npm pack` + local install ✅
 - P0 读命令真机验证 ✅
 - P1 性能 smoke：list / summaries / starred / page-load / trace-fields / network grouping ✅；span 数据为空，部分命令记录阻塞
@@ -119,4 +120,4 @@ span groups（list / summaries / show / timeline / distribution / performance ta
 
 ## Out of Scope
 
-delete、issue 链接、comment 写、Build/Upload API、P2 管理域、高级 `filter_groups`、无界 `--all`、替代 Dashboard。
+delete、issue 链接、comment 修改/删除、Build/Upload API、P2 管理域、高级 `filter_groups`、无界 `--all`、替代 Dashboard。

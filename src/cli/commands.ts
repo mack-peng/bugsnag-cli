@@ -636,6 +636,29 @@ const commentList = declareCommand({
   }),
 });
 
+const commentCreate = declareCommand({
+  name: 'comment-create',
+  category: 'comments',
+  description: 'Create a comment on an error (requires --write)',
+  args: z.object({
+    errorId: z.string().describe('Error ID'),
+  }),
+  options: z.object({
+    project: z.string().optional().describe('project id or name (or default project)'),
+    message: z.string().min(1).describe('comment message (required)'),
+  }),
+  project: 'id',
+  mutating: true,
+  api: {
+    method: 'POST',
+    path: ({ projectId, errorId }) => {
+      if (!projectId) throw new Error('--project or default project required');
+      return `/projects/${projectId}/errors/${encodePathSegment(errorId)}/comments`;
+    },
+  },
+  transformRequest: ({ message }) => ({ message }),
+});
+
 const errorUpdateOperations = ['open', 'fix', 'ignore', 'snooze', 'discard', 'undiscard', 'assign', 'override_severity'] as const;
 const errorUpdateOperationArg = z.enum(errorUpdateOperations);
 
@@ -1131,7 +1154,7 @@ const commandsArray: AnyCommandSchema[] = [
   eventList, projectPivots, projectPivotValues, projectTrend, projectStability,
   savedSearchList, savedSearchShow,
   releaseList, releaseShow, releaseGroupList, releaseGroupShow,
-  commentList, errorUpdate, errorBulkUpdate,
+  commentList, commentCreate, errorUpdate, errorBulkUpdate,
   spanGroupList, spanGroupSummaries, spanGroupShow, spanGroupTimeline, spanGroupDistribution,
   spanGroupPerformanceTargets, spanGroupSpans, spanGroupSpansByName,
   starredSpanGroupList, pageLoadSpanGroupList, pageLoadSpanGroupShow,

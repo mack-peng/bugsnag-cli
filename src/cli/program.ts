@@ -38,6 +38,7 @@ const textViewTransforms: Record<string, (data: any) => any> = {
   'release-list': releaseRows,
   'release-group-list': releaseGroupRows,
   'comment-list': commentRows,
+  'comment-create': commentCreateRows,
   'error-update': errorUpdateRows,
   'error-bulk-update': errorBulkUpdateRows,
   'span-group-list': spanGroupRows,
@@ -205,6 +206,10 @@ function commentRows(comments: any[]): any[] {
     email: maskEmail(comment.collaborator?.email),
     message: truncateText(comment.message, 80),
   }));
+}
+
+function commentCreateRows(comment: any): any[] {
+  return commentRows(comment ? [comment] : []);
 }
 
 function errorUpdateRows(data: any): string {

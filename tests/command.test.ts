@@ -140,6 +140,13 @@ describe('command', () => {
       });
       assert.doesNotThrow(() => assertWriteAllowed(cmd, true));
     });
+
+    it('requires --write for comment-create', () => {
+      const cmd = commands['comment-create'];
+      assert.strictEqual(cmd.mutating, true);
+      assert.throws(() => assertWriteAllowed(cmd, false), /re-run with --write/);
+      assert.doesNotThrow(() => assertWriteAllowed(cmd, true));
+    });
   });
 
   describe('command transforms', () => {
@@ -216,6 +223,27 @@ describe('command', () => {
       assert.deepStrictEqual(
         transform({ projectId: 'p', categories: 'app_start,network' }),
         { 'categories[]': ['app_start', 'network'] }
+      );
+    });
+
+    it('requires --message for comment-create', () => {
+      const cmd = commands['comment-create'];
+      assert.throws(
+        () => parseCommand(cmd, { _: ['comment-create', 'e'], project: 'p' }),
+        /--message/
+      );
+    });
+
+    it('builds a comment-create body and path', () => {
+      const cmd = commands['comment-create'];
+      const path = cmd.api.path as (args: any) => string;
+      assert.strictEqual(
+        path({ projectId: 'p', errorId: 'e' }),
+        '/projects/p/errors/e/comments'
+      );
+      assert.deepStrictEqual(
+        cmd.transformRequest!({ projectId: 'p', errorId: 'e', message: 'hello' }),
+        { message: 'hello' }
       );
     });
 

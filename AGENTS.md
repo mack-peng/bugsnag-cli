@@ -2,10 +2,10 @@
 
 ## Project
 
-`bugsnag-cli` — CLI for the BugSnag Data Access API. Default read-only; error triage writes require `--write`. Fetches errors, events, project health, releases, comments, and performance data for AI agents and shell automation. Entrypoint: `bin/bugsnag-cli.js` → `require('../dist/index')`.
+`bugsnag-cli` — CLI for the BugSnag Data Access API. Default read-only; triage and comment writes require `--write`. Fetches errors, events, project health, releases, comments, and performance data for AI agents and shell automation. Entrypoint: `bin/bugsnag-cli.js` → `require('../dist/index')`.
 
 Build: `npm run build` (= `tsc` + `tsx scripts/generate-help.ts` → `dist/help.json`).
-Test: `npm test` (= `tsx --test tests/*.test.ts` — Node.js built-in test runner, 93 tests).
+Test: `npm test` (= `tsx --test tests/*.test.ts` — Node.js built-in test runner, 96 tests).
 Dependencies: `zod`. Dev: `typescript`, `@types/node`, `tsx`.
 Requirements truth: `docs/spec.md`; API truth: `docs/api/bugsnag-data-access-openapi.json` (SwaggerHub v2, 141 operations); coverage: `docs/api-coverage.md`.
 
@@ -16,7 +16,7 @@ src/
 ├── index.ts               # export { program } from './cli/program'
 ├── cli/
 │   ├── program.ts          # Entry: minimist parse → loadConfig → parseCommand → assertWriteAllowed → injectContext → dispatch
-│   ├── commands.ts         # 42 API command definitions + config/skill commands — all Zod schemas
+│   ├── commands.ts         # 43 API command definitions + config/skill commands — all Zod schemas
 │   ├── command.ts          # declareCommand(), parseCommand(), assertWriteAllowed()
 │   ├── output.ts           # TextOutput / JsonOutput strategy pattern
 │   └── minimist.ts         # Arguments parser (forked from playwright-cli via glitchtip-cli)
@@ -36,7 +36,7 @@ src/
 
 ## Key Patterns
 
-- **Default read-only, explicit writes**: `error-update` and `error-bulk-update` set `mutating: true`; `assertWriteAllowed()` rejects them unless the global `--write` flag is present. No delete, issue linking, or comment writes.
+- **Default read-only, explicit writes**: `error-update`, `error-bulk-update`, and `comment-create` set `mutating: true`; `assertWriteAllowed()` rejects them unless the global `--write` flag is present. No delete or issue linking; comment writes are append-only via `comment-create`.
 - **Command definition**: `declareCommand({ name, category, description, args?, options?, mutating?, list?, pagination?, perPage?, project?, organization?, api, transformRequest?, transformResponse? })` — declarative, no execution logic.
 - **Command → API pipeline**: `minimist` parse → `loadConfig()` → `parseCommand()` Zod validate → `assertWriteAllowed()` → `injectContext()` (org/project resolution + config defaults) → `dispatchRequest()` → `BugsnagClient.request/list()` → transformResponse → Output.format().
 - **CLI-only flag renames**: `queryExcludedFlags` in program.ts strips non-API flags (`filter`, `per-page`, `limit`, `project`, `organization`, `full-reports`, `summary-size`, `buckets-count`, `pivots`, `offset`, `error-ids`, `starred-only`, `release-stage`, `release-stage-name`, `top-only`, `visible-only`, `target-span-id`, `categories`). Renamed fields are added by `transformRequest` (`full_reports`, `summary_size`, `starred_only`, `release_stage`, `release_stage_name`, `target_span_id`, etc.).
@@ -53,7 +53,7 @@ src/
 - **204 / empty**: `client.request()` returns `null` for 204 (e.g. stability_trend with no sessions); list commands may return `[]`.
 - **Timeout**: all HTTP requests 30s AbortController.
 
-## Commands (42 API)
+## Commands (43 API)
 
 | Category | Commands |
 |---|---|
@@ -63,9 +63,9 @@ src/
 | Events | `error-events`, `error-latest-event`, `event-show`, `event-list`, `event-fields` |
 | Analysis | `error-pivots`, `error-pivot-values`, `error-trend`, `project-pivots`, `project-pivot-values`, `project-trend`, `project-stability`, `saved-search-list`, `saved-search-show` |
 | Releases | `release-list`, `release-show`, `release-group-list`, `release-group-show` |
-| Comments | `comment-list` |
+| Comments | `comment-list`, `comment-create` (requires `--write`) |
 | Performance | `span-group-list`, `span-group-summaries`, `span-group-show`, `span-group-timeline`, `span-group-distribution`, `span-group-performance-targets`, `span-group-spans`, `span-group-spans-by-name`, `starred-span-group-list`, `page-load-span-group-list`, `page-load-span-group-show`, `trace-fields`, `trace-spans`, `org-trace-spans`, `performance-overview`, `network-grouping-show` |
-| Triage writes | `error-update`, `error-bulk-update` (require `--write`) |
+| Writes | `error-update`, `error-bulk-update`, `comment-create` (require `--write`) |
 | Config | `config-show/set/list/use/new/path` |
 | Skills | `skill-install`, `skill-uninstall` |
 
@@ -83,6 +83,6 @@ src/
 
 ```
 npm run typecheck   # tsc --noEmit
-npm test            # 93 tests (minimist/command/output/client/filter/path/config)
-npm run build       # tsc + help.json (42 API commands)
+npm test            # 96 tests (minimist/command/output/client/filter/path/config)
+npm run build       # tsc + help.json (43 API commands)
 ```
